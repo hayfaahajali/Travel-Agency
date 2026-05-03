@@ -187,7 +187,7 @@ async function submitReservation(event) {
 
     try {
         // Envoyer les données au fichier PHP via une requête POST
-        const reponse = await fetch('traitement_reservation.php', {
+        const reponse = await fetch('http://localhost:8080/Travel_Agency/pages/traitement_reservation.php', {
             method: 'POST',
             body: formData
         });
@@ -237,7 +237,7 @@ async function submitContact(event) {
     formData.append('contactMessage', document.getElementById('contactMessage').value);
 
     try {
-        const reponse = await fetch('traitement_contact.php', {
+        const reponse = await fetch('http://localhost:8080/Travel_Agency/pages/traitement_contact.php', {
             method: 'POST',
             body: formData
         });
@@ -356,7 +356,7 @@ async function submitExcursion(event) {
     formData.append('demandes', document.getElementById('demandes').value);
 
     try {
-        const reponse = await fetch('traitement_excursion.php', {
+        const reponse = await fetch('http://localhost:8080/Travel_Agency/pages/traitement_excursion.php', {
             method: 'POST',
             body: formData
         });

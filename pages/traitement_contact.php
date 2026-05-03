@@ -1,44 +1,64 @@
 <?php
-// traitement_contact.php
+// ============================================================
+// traitement_contact.php — Enregistrer un message de contact (PDO)
+// ============================================================
 
 require_once 'config.php';
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    header('Location: contact.php');
+    exit;
+}
 
-    $nom     = htmlspecialchars(trim($_POST['contactName'] ?? ''));
-    $email   = filter_var(trim($_POST['contactEmail'] ?? ''), FILTER_SANITIZE_EMAIL);
-    $sujet   = htmlspecialchars(trim($_POST['contactSubject'] ?? ''));
-    $message = htmlspecialchars(trim($_POST['contactMessage'] ?? ''));
+// ── 1. RÉCUPÉRATION ────────────────────────────────────────────
+$nom     = htmlspecialchars(trim($_POST['contactName']    ?? ''));
+$email   = filter_var(trim($_POST['contactEmail']  ?? ''), FILTER_SANITIZE_EMAIL);
+$sujet   = htmlspecialchars(trim($_POST['contactSubject'] ?? ''));
+$message = htmlspecialchars(trim($_POST['contactMessage'] ?? ''));
 
-    // Validation
-    $erreurs = [];
-    if (empty($nom))    $erreurs[] = "Le nom est obligatoire.";
-    if (!filter_var($email, FILTER_VALIDATE_EMAIL)) $erreurs[] = "Email invalide.";
-    if (empty($sujet))  $erreurs[] = "Le sujet est obligatoire.";
-    if (empty($message)) $erreurs[] = "Le message est obligatoire.";
+// ── 2. VALIDATION ──────────────────────────────────────────────
+$erreurs = [];
 
-    if (!empty($erreurs)) {
-        header('Content-Type: application/json');
-        echo json_encode(['succes' => false, 'erreurs' => $erreurs]);
-        exit;
-    }
+if (empty($nom))
+    $erreurs[] = "Le nom est obligatoire.";
+if (!filter_var($email, FILTER_VALIDATE_EMAIL))
+    $erreurs[] = "L'adresse email est invalide.";
+if (empty($sujet))
+    $erreurs[] = "Le sujet est obligatoire.";
+if (empty($message))
+    $erreurs[] = "Le message est obligatoire.";
 
-    $sql = "INSERT INTO contacts (nom, email, sujet, message) VALUES (?, ?, ?, ?)";
-    $stmt = $connexion->prepare($sql);
-    $stmt->bind_param("ssss", $nom, $email, $sujet, $message);
+if (!empty($erreurs)) {
+    header('Content-Type: application/json');
+    echo json_encode(['succes' => false, 'erreurs' => $erreurs]);
+    exit;
+}
 
-    if ($stmt->execute()) {
-        header('Content-Type: application/json');
-        echo json_encode([
-            'succes' => true,
-            'message' => "Merci $nom ! Votre message a été envoyé. Nous répondrons dans 24h."
-        ]);
-    } else {
-        header('Content-Type: application/json');
-        echo json_encode(['succes' => false, 'erreurs' => ["Erreur serveur."]]);
-    }
+// ── 3. INSERTION PDO ───────────────────────────────────────────
+try {
+    $stmt = $pdo->prepare(
+        "INSERT INTO contacts (nom, email, sujet, message)
+         VALUES (:nom, :email, :sujet, :message)"
+    );
 
-    $stmt->close();
-    $connexion->close();
+    $stmt->execute([
+        ':nom'     => $nom,
+        ':email'   => $email,
+        ':sujet'   => $sujet,
+        ':message' => $message,
+    ]);
+
+    header('Content-Type: application/json');
+    echo json_encode([
+        'succes'  => true,
+        'message' => "Merci $nom ! Votre message a été envoyé. Nous répondrons dans les 24 heures.",
+    ]);
+
+} catch (PDOException $e) {
+    header('Content-Type: application/json');
+    echo json_encode([
+        'succes'  => false,
+        'erreurs' => ["Erreur serveur : " . $e->getMessage()]
+    ]);
 }
 ?>
